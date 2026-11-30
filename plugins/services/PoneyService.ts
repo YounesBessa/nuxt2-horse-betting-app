@@ -1,5 +1,23 @@
+export interface Poney {
+  id: number
+  name: string
+  color: string
+  odds: number
+  betCount: number
+}
+
+export interface Bet {
+  id: number
+  poneyId: number
+  poneyName: string
+  amount: number
+  odds: number
+  gain: number
+}
+
+// In-memory data store: nothing is persisted, everything resets on page reload.
 class PoneyService {
-  poneys = [
+  poneys: Poney[] = [
     {
       id: 1,
       name: 'Poney 1',
@@ -37,6 +55,8 @@ class PoneyService {
     }
   ];
 
+  bets: Bet[] = [];
+
   getPoneys() {
     return this.poneys;
   }
@@ -45,10 +65,32 @@ class PoneyService {
     return this.poneys.find(poney => poney.id === id);
   }
 
-  addPoney(poney:any) {
-    poney.id=this.poneys.length+1;
-    poney.betCount=3;
-    return this.poneys.push(poney);
+  addPoney(poney: Pick<Poney, 'name' | 'color' | 'odds'>) {
+    const newPoney: Poney = {
+      ...poney,
+      id: Math.max(0, ...this.poneys.map(p => p.id)) + 1,
+      betCount: 3,
+    };
+    this.poneys.push(newPoney);
+    return newPoney;
+  }
+
+  getBets() {
+    return this.bets;
+  }
+
+  addBet(poney: Poney, amount: number) {
+    const bet: Bet = {
+      id: this.bets.length + 1,
+      poneyId: poney.id,
+      poneyName: poney.name,
+      amount,
+      odds: poney.odds,
+      gain: amount * poney.odds,
+    };
+    this.bets.push(bet);
+    poney.betCount++;
+    return bet;
   }
 }
 export default new PoneyService;

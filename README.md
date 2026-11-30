@@ -1,68 +1,56 @@
 # nuxt2-horse-betting-app
 
-## Build Setup
+A small pony-betting app built with Nuxt 2 and TypeScript: browse ponies, add new ones, and place bets that show the potential gain (stake × odds).
 
-```bash
-# install dependencies
-$ yarn install
+> School project (March 2023), written as a class exercise to practise Nuxt 2 pages, routing and forms. It is a learning project, not production code.
 
-# serve with hot reload at localhost:3000
-$ yarn dev
+## Features
 
-# build for production and launch server
-$ yarn build
-$ yarn start
+- **Pony list** (`/poney`) and **pony detail** (`/poney/:id`): name, color, odds and number of bets; unknown ids show a 404 page
+- **Add a pony** (`/poney/add`): name, color and odds
+- **Place a bet** (`/pari/add`): pick a pony and a stake; the potential gain is computed live
+- **Bet list** (`/pari/list`): every bet placed in the current session, with stake, odds and potential gain
+- Placing a bet increments the pony's bet count
 
-# generate static project
-$ yarn generate
+All data lives in memory in `plugins/services/PoneyService.ts` (five sample ponies). There is no back end and no persistence.
+
+## Tech stack
+
+- [Nuxt 2](https://v2.nuxt.com/) (Vue 2.7) with `@nuxt/typescript-build`
+- ESLint + Prettier
+- `@nuxtjs/axios` is installed by the starter template but not used
+
+## Project structure
+
+```
+pages/
+  index.vue                 Home page with links to every section
+  poney/index.vue           Pony list
+  poney/_id.vue             Pony detail
+  poney/add.vue             Add-pony form
+  pari/add.vue              Bet form with live gain
+  pari/list.vue             Bet list
+plugins/services/
+  PoneyService.ts           In-memory store for ponies and bets
 ```
 
-For detailed explanation on how things work, check out the [documentation](https://nuxtjs.org).
+## Getting started
 
-## Special Directories
+```bash
+yarn install    # on Node 20+, use: yarn install --ignore-engines
+yarn dev        # http://localhost:3000
 
-You can create the following extra directories, some of which have special behaviors. Only `pages` is required; you can delete them if you don't want to use their functionality.
+# production build
+yarn build
+yarn start
+```
 
-### `assets`
+Nuxt 2.16's Babel preset declares Node 14-19 in its `engines` field, so Yarn refuses to install on newer Node versions without `--ignore-engines`. The build itself works on recent Node versions (tested on Node 24).
 
-The assets directory contains your uncompiled assets such as Stylus or Sass files, images, or fonts.
+## Limitations
 
-More information about the usage of this directory in [the documentation](https://nuxtjs.org/docs/2.x/directory-structure/assets).
-
-### `components`
-
-The components directory contains your Vue.js components. Components make up the different parts of your page and can be reused and imported into your pages, layouts and even other components.
-
-More information about the usage of this directory in [the documentation](https://nuxtjs.org/docs/2.x/directory-structure/components).
-
-### `layouts`
-
-Layouts are a great help when you want to change the look and feel of your Nuxt app, whether you want to include a sidebar or have distinct layouts for mobile and desktop.
-
-More information about the usage of this directory in [the documentation](https://nuxtjs.org/docs/2.x/directory-structure/layouts).
-
-### `pages`
-
-This directory contains your application views and routes. Nuxt will read all the `*.vue` files inside this directory and setup Vue Router automatically.
-
-More information about the usage of this directory in [the documentation](https://nuxtjs.org/docs/2.x/get-started/routing).
-
-### `plugins`
-
-The plugins directory contains JavaScript plugins that you want to run before instantiating the root Vue.js Application. This is the place to add Vue plugins and to inject functions or constants. Every time you need to use `Vue.use()`, you should create a file in `plugins/` and add its path to plugins in `nuxt.config.js`.
-
-More information about the usage of this directory in [the documentation](https://nuxtjs.org/docs/2.x/directory-structure/plugins).
-
-### `static`
-
-This directory contains your static files. Each file inside this directory is mapped to `/`.
-
-Example: `/static/robots.txt` is mapped as `/robots.txt`.
-
-More information about the usage of this directory in [the documentation](https://nuxtjs.org/docs/2.x/directory-structure/static).
-
-### `store`
-
-This directory contains your Vuex store files. Creating a file in this directory automatically activates Vuex.
-
-More information about the usage of this directory in [the documentation](https://nuxtjs.org/docs/2.x/directory-structure/store).
+- Data is not persisted: a page reload resets ponies and bets to the defaults.
+- Bets are never settled: there is no race, no result and no balance.
+- The bet count starts at a fixed value (3) for every pony.
+- Minimal markup, no styling, no tests.
+- The UI is in French (`poney` = pony, `pari` = bet, `cote` = odds, `mise` = stake).

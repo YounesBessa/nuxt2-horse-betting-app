@@ -19,9 +19,13 @@ import PoneyService from '~/plugins/services/PoneyService';
 
 export default Vue.extend({
   name: 'PoneyDetailsPage',
+  validate({ params }) {
+    // unknown ids render Nuxt's 404 page instead of crashing on an undefined poney
+    return PoneyService.getPoney(+params.id) !== undefined
+  },
   data(){
     return {
-      poney: PoneyService.getPoney(+this.$route.params.id)
+      poney: PoneyService.getPoney(+this.$route.params.id)!
     }
   }
 })

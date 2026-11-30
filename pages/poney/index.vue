@@ -2,6 +2,7 @@
   <div class="page">
     <h1>Liste des poneys</h1>
     <NuxtLink to="/poney/add">Ajouter</NuxtLink>
+    <NuxtLink to="/pari/add">Parier</NuxtLink>
     <ul>
       <li v-for="poney in poneys" :key="poney.id">
         <NuxtLink :to="`/poney/${poney.id}`">
@@ -9,6 +10,7 @@
         </NuxtLink>
       </li>
     </ul>
+    <NuxtLink to="/">Accueil</NuxtLink>
   </div>
 </template>
 
@@ -20,7 +22,7 @@ export default Vue.extend({
   name: 'PoneyListPage',
   data() {
     return { poneys:PoneyService.getPoneys()
-      
+
     }
   },
 })
