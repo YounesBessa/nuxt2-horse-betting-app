@@ -1,69 +1,126 @@
 import { defineStore } from 'pinia'
+import {
+  STARTING_BALANCE,
+  potentialGain,
+  runRace,
+  settleBets,
+  validatePoney,
+  validateStake,
+  type Bet,
+  type Poney,
+  type Race,
+} from '../utils/betting'
 
-export interface Poney {
-  id: number
-  name: string
-  color: string
-  odds: number
-  betCount: number
-}
+export const STORAGE_KEY = 'paris-poneys:v1'
 
-export interface Bet {
-  id: number
-  poneyId: number
-  poneyName: string
-  amount: number
-  odds: number
-  gain: number
-}
-
-function defaultPoneys(): Poney[] {
+export function defaultPoneys(): Poney[] {
   return [
-    { id: 1, name: 'Poney 1', color: 'red', odds: 1, betCount: 3 },
-    { id: 2, name: 'Poney 2', color: 'blue', odds: 2, betCount: 3 },
-    { id: 3, name: 'Poney 3', color: 'green', odds: 3, betCount: 3 },
-    { id: 4, name: 'Poney 4', color: 'yellow', odds: 4, betCount: 3 },
-    { id: 5, name: 'Poney 5', color: 'orange', odds: 5, betCount: 3 },
+    { id: 1, name: 'Éclair', color: 'Alezan', odds: 2.5, wins: 0 },
+    { id: 2, name: 'Caramel', color: 'Palomino', odds: 3.5, wins: 0 },
+    { id: 3, name: 'Noisette', color: 'Bai', odds: 4, wins: 0 },
+    { id: 4, name: 'Tornade', color: 'Noir', odds: 6, wins: 0 },
+    { id: 5, name: 'Biscotte', color: 'Pie', odds: 8, wins: 0 },
+    { id: 6, name: 'Flocon', color: 'Blanc', odds: 12, wins: 0 },
   ]
 }
 
-// In-memory data store: nothing is persisted, everything resets on page reload.
-export const usePoneyStore = defineStore('poney', {
-  state: () => ({
+export interface PoneyState {
+  poneys: Poney[]
+  bets: Bet[]
+  races: Race[]
+  balance: number
+}
+
+export function defaultState(): PoneyState {
+  return {
     poneys: defaultPoneys(),
-    bets: [] as Bet[],
-  }),
+    bets: [],
+    races: [],
+    balance: STARTING_BALANCE,
+  }
+}
+
+const nextId = (items: { id: number }[]) =>
+  Math.max(0, ...items.map((i) => i.id)) + 1
+
+// State is saved to localStorage by plugins/persist.client.ts.
+export const usePoneyStore = defineStore('poney', {
+  state: defaultState,
 
   getters: {
     getPoney: (state) => (id: number) =>
       state.poneys.find((poney) => poney.id === id),
+    betCount: (state) => (poneyId: number) =>
+      state.bets.filter((bet) => bet.poneyId === poneyId).length,
+    pendingBets: (state) =>
+      state.bets.filter((bet) => bet.status === 'pending'),
+    lastRace: (state): Race | undefined => state.races[0],
   },
 
   actions: {
-    addPoney(poney: Pick<Poney, 'name' | 'color' | 'odds'>) {
-      const newPoney: Poney = {
-        ...poney,
-        id: Math.max(0, ...this.poneys.map((p) => p.id)) + 1,
-        betCount: 3,
+    addPoney(input: Pick<Poney, 'name' | 'color' | 'odds'>) {
+      const error = validatePoney(input, this.poneys)
+      if (error) throw new Error(error)
+      const poney: Poney = {
+        ...input,
+        name: input.name.trim(),
+        id: nextId(this.poneys),
+        wins: 0,
       }
-      this.poneys.push(newPoney)
-      return newPoney
+      this.poneys.push(poney)
+      return poney
     },
 
     addBet(poneyId: number, amount: number) {
       const poney = this.getPoney(poneyId)
-      if (!poney) return undefined
+      if (!poney) throw new Error('Poney introuvable.')
+      const error = validateStake(amount, this.balance)
+      if (error) throw new Error(error)
       const bet: Bet = {
-        id: this.bets.length + 1,
+        id: nextId(this.bets),
         poneyId: poney.id,
         poneyName: poney.name,
         amount,
         odds: poney.odds,
-        gain: amount * poney.odds,
+        status: 'pending',
+        raceId: null,
+        createdAt: new Date().toISOString(),
       }
-      this.bets.push(bet)
-      poney.betCount++
+      this.bets.unshift(bet)
+      this.balance = Math.round((this.balance - amount) * 100) / 100
       return bet
+    },
+
+    /** Runs a race with every pony, settles pending bets and credits winnings. */
+    startRace(random: () => number = Math.random, ranking?: number[]) {
+      if (this.poneys.length < 2)
+        throw new Error('Il faut au moins 2 poneys pour lancer une course.')
+      ranking ??= runRace(this.poneys, random)
+      const winner = this.getPoney(ranking[0]!)!
+      const raceId = nextId(this.races)
+      const { bets, payout, settled } = settleBets(this.bets, winner.id, raceId)
+      this.bets = bets
+      this.balance = Math.round((this.balance + payout) * 100) / 100
+      winner.wins++
+      const race: Race = {
+        id: raceId,
+        winnerId: winner.id,
+        winnerName: winner.name,
+        ranking,
+        settledBets: settled,
+        payout,
+        date: new Date().toISOString(),
+      }
+      this.races.unshift(race)
+      return race
+    },
+
+    gainFor(bet: Bet) {
+      return potentialGain(bet.amount, bet.odds)
+    },
+
+    reset() {
+      this.$patch((state) => Object.assign(state, defaultState()))
     },
   },
 })
