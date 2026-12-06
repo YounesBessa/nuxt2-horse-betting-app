@@ -14,30 +14,19 @@
   </div>
 </template>
 
-<script lang="ts">
-import Vue from 'vue'
-import PoneyService from '@/plugins/services/PoneyService'
+<script setup lang="ts">
+const store = usePoneyStore()
 
-export default Vue.extend({
-  name: 'AddPoneyPage',
-  data(){
-    return {
-      name: '',
-      color: '',
-      odds: 0
-    }
-  },
-  methods: {
-    createPoney(){
-      const poney = {
-        name: this.name,
-        color: this.color,
-        odds: this.odds
-      }
-      PoneyService.addPoney(poney);
-      this.$router.push('/poney');
-    }
-   }
+const name = ref('')
+const color = ref('')
+const odds = ref(0)
 
-})
+async function createPoney() {
+  store.addPoney({
+    name: name.value,
+    color: color.value,
+    odds: odds.value,
+  })
+  await navigateTo('/poney')
+}
 </script>
