@@ -2,7 +2,7 @@
 
 A pretend betting game on pony races: pick a pony, place a bet from a 100 € balance, run the race and collect stake × odds if your pony wins.
 
-<!-- DEMO: https://... -->
+**Live demo:** https://horse-betting.demo.younesbessa.com
 
 ![Screenshot](docs/screenshots/main.png)
 
